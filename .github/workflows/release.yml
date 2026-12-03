@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Take the version
+        id: version
+        run: |
+          version=$(node -p "require('./manifest.json').version")
+          tag="v$version"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "::error::the tag $tag already exists: raise the version in manifest.json first"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "zip=chrome-consulo-debugger-extension-$version.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Check the sources
+        run: |
+          for file in js/*.js i18n/*.js; do node --check "$file"; done
+          for file in manifest.json _locales/*/messages.json; do node -e "JSON.parse(require('fs').readFileSync('$file', 'utf8'))"; done
+
+      - name: Package
+        env:
+          ZIP: ${{ steps.version.outputs.zip }}
+        run: zip -r -X "$ZIP" manifest.json _locales css html i18n img js LICENSE.txt NOTICE.txt
+
+      - name: Keep the package
+        uses: actions/upload-artifact@v7
+        with:
+          name: extension
+          path: '*.zip'
+
+      - name: Tag the version
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$TAG"
+          git push origin "$TAG"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release create "$TAG" *.zip --title "$TAG" --verify-tag --generate-notes
