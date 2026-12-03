@@ -4,7 +4,7 @@
         "message": "Consulo Debugger Extension"
     },
     "_pluginDescription": {
-        "message": "The Consulo Extension provides deep integration between the award winning Consulo IDE and the Google Chrome browser."
+        "message": "Debug JavaScript of Chrome pages from the Consulo IDE: breakpoints, stepping, variables and window size presets."
     },
 
     "_PopupConnected": {
