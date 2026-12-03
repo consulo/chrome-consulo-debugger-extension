@@ -23,7 +23,6 @@
   },
 
   "permissions": [
-    "contextMenus",
     "tabs",
     "debugger",
     "storage"

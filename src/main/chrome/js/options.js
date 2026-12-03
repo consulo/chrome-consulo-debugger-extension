@@ -38,9 +38,6 @@ function typeForIdent(ident) {
     return Consulo_Preset_allTypes[0];
 }
 
-// MV3: state is fetched from background via messaging
-var INFOBAR = false;
-
 /**
  * Preset customizer.
  */
@@ -65,9 +62,6 @@ Consulo_PresetCustomizer.show = function(presets) {
 Consulo_PresetCustomizer._init = function() {
     if (this._rowContainer !== null) {
         return;
-    }
-    if (!INFOBAR) {
-        document.getElementById('toolbarHeader').style.display = 'none';
     }
     this._moreHelpButton = document.getElementById('moreHelpButton');
     this._rowContainer = document.getElementById('presetCustomizerTable').getElementsByTagName('tbody')[0];
@@ -181,8 +175,8 @@ Consulo_PresetCustomizer._putPresetsInternal = function(presets) {
         }, false);
         height.appendChild(heightInput);
         row.appendChild(height);
-        // toolbar
-        if (INFOBAR) {
+        // shown in the popup
+        {
             var toolbar = document.createElement('td');
             toolbar.setAttribute('class', 'toolbar');
             var toolbarCheckbox = document.createElement('input');
@@ -422,10 +416,7 @@ function nbRemoveCssClass(element, cssClass) {
 // run!
 window.addEventListener('load', function() {
     // MV3: get state then presets via messaging
-    chrome.runtime.sendMessage({type: 'getState'}, function(state) {
-        INFOBAR = state.INFOBAR;
-        chrome.runtime.sendMessage({type: 'getPresets', copy: true}, function(presetsResponse) {
-            Consulo_PresetCustomizer.show(presetsResponse.presets);
-        });
+    chrome.runtime.sendMessage({type: 'getPresets', copy: true}, function(presetsResponse) {
+        Consulo_PresetCustomizer.show(presetsResponse.presets);
     });
 }, false);

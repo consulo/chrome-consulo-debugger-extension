@@ -26,61 +26,29 @@
         <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
         <link rel="stylesheet" type="text/css" href="../css/popup.css">
         <script type="text/javascript" src="../i18n/i18n.js"></script>
-        <script type="text/javascript" src="../i18n/popup.js"></script>
         <script type="text/javascript" src="../js/popup.js"></script>
     </head>
     <body>
-        <div id="presetMenu">
-            <a href="#" id="debugInConsuloMenu" title="_DebugInConsulo" tabindex="-1">
-                <div class="form-item">
-                    <input type="checkbox" class="hidden" tabindex="-1">
-                </div>
-                <div class="icon">
-                    <img src="../img/icon16.png" id="debugInConsuloIcon" alt="_DebugInConsulo" title="_DebugInConsulo">
-                </div>
-                <div class="label">
-                    <div id="debugInConsulo" class="main i18n">_DebugInConsulo</div>
-                </div>
-            </a>
-            <hr id="debugInConsuloSeparator">
-            <a href="#" id="selectionModeMenu" title="_SwitchSelectionMode" tabindex="-1">
-                <div class="form-item">
-                    <input type="checkbox" id="selectionModeCheckBox" tabindex="1">
-                </div>
-                <div class="icon">
-                    <img src="../img/presets/selectionMode.png" id="selectModeIcon" alt="_SelectMode" title="_SelectMode">
-                </div>
-                <div  class="label">
-                    <div id="selectMode" class="main i18n">_SelectMode</div>
-                </div>
-            </a>
-            <hr id="selectionModeSeparator">
-            <div id="menuPresets" class="clear"></div>
-            <a href="#" id="autoPresetMenu" title="_ActualWindowSize" tabindex="-1">
-                <div class="form-item">
-                    <input type="radio" id="autoPresetRadio" tabindex="-1">
-                </div>
-                <div class="icon">
-                    <img src="../img/presets/sizeToFit.png" id="sizeToFitIcon" alt="_SizeToFit" title="_SizeToFit">
-                </div>
-                <div  class="label">
-                    <div id="sizeToFit" class="main i18n">_SizeToFit</div>
-                </div>
-            </a>
-            <hr>
-            <a href="#" id="customizePresetsMenu" title="_CustomizeWindowSettings_hellip" tabindex="-1">
-                <div class="form-item">
-                    <input type="checkbox" class="hidden" tabindex="-1">
-                </div>
-                <div class="icon">
-                    <img src="../img/presets/customize.png" id="customizeIcon" alt="_Customize_hellip" title="_Customize_hellip">
-                </div>
-                <div  class="label">
-                    <div id="customize" class="main i18n">_Customize_hellip</div>
-                </div>
-            </a>
-            <div class="clear"></div>
+        <div class="title i18n">_pluginName</div>
+
+        <div id="connection" class="status">
+            <span class="dot"></span>
+            <span id="connectionText"></span>
         </div>
 
+        <hr>
+
+        <div id="tab" class="section">
+            <div id="tabText" class="main"></div>
+            <div id="tabHint" class="info"></div>
+            <button id="stopDebugging" class="hidden i18n">_PopupStopDebugging</button>
+        </div>
+
+        <div id="sizes" class="hidden">
+            <hr>
+            <div class="main i18n">_PopupWindowSize</div>
+            <div id="sizeList" class="list"></div>
+            <a href="#" id="editSizes" class="link i18n">_PopupEditSizes</a>
+        </div>
     </body>
 </html>

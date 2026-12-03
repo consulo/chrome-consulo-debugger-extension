@@ -17,81 +17,104 @@
  * under the License.
  */
 
+:root {
+    color-scheme: light dark;
+    --text: #1f1f1f;
+    --text-secondary: #5f6368;
+    --background: #f8f9fa;
+    --card: #ffffff;
+    --separator: #e3e3e3;
+    --hover: #f1f3f4;
+    --active: #e8f0fe;
+    --accent: #0b57d0;
+    --accent-text: #ffffff;
+    --button: #e9eef6;
+    --error: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --text: #e3e3e3;
+        --text-secondary: #9aa0a6;
+        --background: #1f1f1f;
+        --card: #292a2d;
+        --separator: #3c4043;
+        --hover: #35363a;
+        --active: #394457;
+        --accent: #a8c7fa;
+        --accent-text: #062e6f;
+        --button: #3c4043;
+        --error: #f2b8b5;
+    }
+}
+
 * {
     margin: 0;
     padding: 0;
+    box-sizing: border-box;
 }
+
 body {
-    font-family: Arial, Tahoma, Helvetica;
-    font-size: 10pt;
-    font-weight: normal;
-    color: #303942;
-    background-color: #fff;
+    font-family: system-ui, "Segoe UI", Roboto, Ubuntu, sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    background-color: var(--background);
 }
+
 a {
-    color: #303942;
+    color: var(--accent);
     text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
 }
 
 .clear {
     clear: both;
 }
 
-button, .button {
-    font-size: 9pt;
-    color: #444444;
-    cursor: pointer;
-    text-align: center;
-    position: relative;
-    background-image: -webkit-gradient(linear, left top, left bottom, color-stop(1.00, #ededed), color-stop(1.00, #dddddd));
-    border-width: 1px;
-    border-style: solid;
-    border-radius: 2px;
-    padding: 5px 12px;
-}
-button:hover, .button:hover {
-    color: #000000;
-    background-image: -webkit-gradient(linear, left top, left bottom, color-stop(1.00, #f5f5f5), color-stop(1.00, #e2e2e2));
-}
-button.disabled, button[disabled=disabled], .button.disabled {
-    cursor: not-allowed;
-    color: #aaaaaa;
-    background-image: -webkit-gradient(linear, left top, left bottom, color-stop(1.00, #f0f0f0), color-stop(1.00, #dddddd));
+#main {
+    max-width: 860px;
+    margin: 32px auto;
+    padding: 0 24px;
 }
 
 .panel {
-    margin: 25px;
-    padding-left: 25px;
-    padding-right: 10px;
-    border: 1px solid #a8a8a8;
-    border-radius: 1px;
+    margin-bottom: 20px;
+    padding: 24px;
+    border-radius: 12px;
+    background-color: var(--card);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
+
 .title {
-    clear: both;
-    margin-top: 35px;
-    font-size: 14pt;
-    font-weight: bold;
+    font-size: 18px;
+    font-weight: 600;
 }
+
 .perex {
-    margin-top: 10px;
+    margin-top: 6px;
+    color: var(--text-secondary);
+    line-height: 1.5;
 }
-.perex a {
-    text-decoration: underline;
-}
+
 #help {
     display: none;
-    margin-left: 40px;
-    margin-top: 10px;
+    margin-top: 8px;
 }
+
 #help ul {
     margin-left: 20px;
 }
+
 #help p {
-    margin-top: 5px;
+    margin-top: 6px;
 }
+
 #sizes {
-    margin-top: 20px;
-    margin-bottom: 15px;
+    margin: 20px 0 8px;
+    font-weight: 500;
 }
 
 /* columns */
@@ -99,98 +122,136 @@ button.disabled, button[disabled=disabled], .button.disabled {
     float: left;
     width: 100%;
 }
+
 #presetCustomizerTableColumn {
-    margin-right: 145px;
+    margin-right: 136px;
 }
+
 #presetButtonsColumn {
     float: left;
-    width: 145px;
-    margin-left: -145px;
+    width: 136px;
+    margin-left: -136px;
 }
 
 #presetCustomizerTable {
     width: 100%;
-    table-layout: auto;
     border-collapse: collapse;
-    border: 1px solid #e2e2e2;
-    border-radius: 1px;
 }
+
 #presetCustomizerTable tr {
-    height: 25px;
+    cursor: default;
 }
-#presetCustomizerTable tr.active {
-    background-color: #bbcee9;
+
+#presetCustomizerTable tbody tr:hover {
+    background-color: var(--hover);
 }
-#presetCustomizerTable tr:hover {
-    background-color: #e4ecf7;
+
+#presetCustomizerTable tr.active,
+#presetCustomizerTable tr.active:hover {
+    background-color: var(--active);
 }
+
 #presetCustomizerTable th {
-    font-weight: bold;
-    padding: 0 7px 5px 7px;
+    padding: 8px;
+    font-weight: 500;
     text-align: left;
-    vertical-align: bottom;
-    background-color: #f5f5f5;
-    border: 1px solid #e2e2e2;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--separator);
 }
+
 #presetCustomizerTable td {
-    position: relative;
-    padding: 5px;
-    border: 1px solid #e2e2e2;
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--separator);
 }
-#presetCustomizerTable input, select {
-    font-size: 10pt;
+
+#presetCustomizerTable input,
+#presetCustomizerTable select {
     width: 100%;
-}
-#presetCustomizerTable select, #presetCustomizerTable input[type="checkbox"] {
-    background-image: -webkit-gradient(linear, left top, left bottom, color-stop(0.00, #f6f6f6), color-stop(1.00, #e1e1e1));
-    border: 1px solid #a8a8a8;
-    border-radius: 1px;
-}
-#presetCustomizerTable input {
+    padding: 4px 0;
+    font: inherit;
+    color: inherit;
     background-color: transparent;
-    border: 0;
-}
-#presetCustomizerTable input[type="checkbox"] {
-    width: 13px;
-    height: 13px;
-}
-#presetCustomizerTable input:focus {
+    border: none;
     outline: none;
 }
-#presetCustomizerTable input.error {
-    color: red;
+
+#presetCustomizerTable select {
+    cursor: pointer;
 }
+
+#presetCustomizerTable select option {
+    color: var(--text);
+    background-color: var(--card);
+}
+
+#presetCustomizerTable input:focus {
+    box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+#presetCustomizerTable input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+#presetCustomizerTable input[type="checkbox"]:focus {
+    box-shadow: none;
+}
+
+#presetCustomizerTable input.error {
+    color: var(--error);
+}
+
+#presetCustomizerTable th.number {
+    width: 80px;
+}
+
 #presetCustomizerTable .toolbar {
+    width: 80px;
     text-align: center;
 }
 
 #presetButtons {
-    margin-left: 30px;
-    margin-right: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-left: 16px;
 }
-#presetButtons button {
-    display: block;
-    min-width: 95px;
-    margin-bottom: 5px;
+
+button {
+    padding: 7px 16px;
+    border: none;
+    border-radius: 16px;
+    font: inherit;
+    font-weight: 500;
+    color: var(--text);
+    background-color: var(--button);
+    cursor: pointer;
+}
+
+button:hover {
+    filter: brightness(0.96);
+}
+
+button[disabled] {
+    opacity: 0.45;
+    cursor: default;
+    filter: none;
+}
+
+#presetCustomizerOk {
+    color: var(--accent-text);
+    background-color: var(--accent);
 }
 
 .mainButtons {
-    float: right;
-    margin-top: 25px;
-    margin-bottom: 10px;
-}
-.mainButtons button {
-    margin-left: 5px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
 }
 
-#presetCustomizerCancel {
-    margin-right: 0;
-}
-
-#resetWarningsPanel .perex {
-    float: left;
-    margin-top: 15px;
-}
 #resetWarningsPanel .mainButtons {
-    margin-top: 10px;
+    margin-top: 12px;
 }

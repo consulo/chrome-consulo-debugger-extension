@@ -7,6 +7,37 @@
         "message": "The Consulo Extension provides deep integration between the award winning Consulo IDE and the Google Chrome browser."
     },
 
+    "_PopupConnected": {
+        "message": "Connected to Consulo"
+    },
+    "_PopupDisconnected": {
+        "message": "Consulo is not running"
+    },
+    "_PopupTabDebugged": {
+        "message": "This tab is being debugged"
+    },
+    "_PopupTabNotDebugged": {
+        "message": "This tab is not being debugged"
+    },
+    "_PopupTabDebuggedHint": {
+        "message": "Breakpoints, stepping and variables are available in Consulo."
+    },
+    "_PopupStartHint": {
+        "message": "To debug a page, start a JavaScript Debug configuration in Consulo."
+    },
+    "_PopupDisconnectedHint": {
+        "message": "Start Consulo to debug pages from the IDE."
+    },
+    "_PopupWindowSize": {
+        "message": "Window size"
+    },
+    "_PopupEditSizes": {
+        "message": "Edit sizes..."
+    },
+    "_PopupStopDebugging": {
+        "message": "Stop Debugging"
+    },
+
     "_OK": {
         "message": "OK"
     },
@@ -32,12 +63,6 @@
         "message": "Less..."
     },
 
-    "_StartSelectMode": {
-        "message": "Start Inspect in Consulo Mode (Ctrl+Shift+S)"
-    },
-    "_StopSelectMode": {
-        "message": "Stop Inspect in Consulo Mode (Ctrl+Shift+S)"
-    },
 
     "_Desktop": {
         "message": "Desktop"
@@ -69,7 +94,7 @@
         "message": "Customize Window Settings"
     },
     "_ConfigureSizesInfo": {
-        "message": "Configure window size options and control which appear in the Consulo Actions menu."
+        "message": "Configure the window sizes and choose which of them appear in the extension popup. The sizes are stored in Consulo."
     },
     "_DisplaySizes": {
         "message": "Display Sizes:"
@@ -87,7 +112,7 @@
         "message": "Height"
     },
     "_Toolbar": {
-        "message": "Toolbar"
+        "message": "In Popup"
     },
     "_AddSize": {
         "message": "Add Size"
@@ -123,10 +148,10 @@
         "message": "Create a display size by clicking New and editing the fields in the new row."
     },
     "_Help_Step3": {
-        "message": "Change the order that a display size is listed in the menu by clicking in a row to select the row and using the Move Up and Move Down buttons."
+        "message": "Change the order that a display size is listed in the popup by clicking in a row to select the row and using the Move Up and Move Down buttons."
     },
     "_Help_Step4": {
-        "message": "Remove a display size from the menu by click in a row to select the row and clicking Remove."
+        "message": "Remove a display size by clicking in a row to select the row and clicking Remove."
     },
     "_Help_FinalStep": {
         "message": "Click OK to save your changes and close this tab."
@@ -150,15 +175,6 @@
     },
     "_Customize_hellip": {
         "message": "Customize..."
-    },
-    "_SwitchSelectionMode": {
-        "message": "Switch Consulo Mode"
-    },
-    "_SelectMode": {
-        "message": "Inspect in Consulo Mode"
-    },
-    "_DebugInConsulo": {
-        "message": "Debug in Consulo"
     },
     "_PresetTitle": {
         "message": "$PRESET$ ($WIDTH$ x $HEIGHT$)",

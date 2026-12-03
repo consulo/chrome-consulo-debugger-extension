@@ -17,209 +17,92 @@
  * under the License.
  */
 
-// MV3: Consulo_Preset types are needed locally for icon display
-var Consulo_Preset_Types = {
-    DESKTOP: { ident: 'DESKTOP', title: I18n.message('_Desktop') },
-    NETBOOK: { ident: 'NETBOOK', title: I18n.message('_Netbook') },
-    WIDESCREEN: { ident: 'WIDESCREEN', title: I18n.message('_Widescreen') },
-    TABLET_LANDSCAPE: { ident: 'TABLET_LANDSCAPE', title: I18n.message('_TabletLandscape') },
-    TABLET_PORTRAIT: { ident: 'TABLET_PORTRAIT', title: I18n.message('_TabletPortrait') },
-    SMARTPHONE_LANDSCAPE: { ident: 'SMARTPHONE_LANDSCAPE', title: I18n.message('_SmartphoneLandscape') },
-    SMARTPHONE_PORTRAIT: { ident: 'SMARTPHONE_PORTRAIT', title: I18n.message('_SmartphonePortrait') }
-};
+// Popup of the extension: the state of the connection to Consulo and of debugging in the current tab.
 
-var Consulo_Preset_allTypes = [
-    Consulo_Preset_Types.DESKTOP,
-    Consulo_Preset_Types.NETBOOK,
-    Consulo_Preset_Types.WIDESCREEN,
-    Consulo_Preset_Types.TABLET_LANDSCAPE,
-    Consulo_Preset_Types.TABLET_PORTRAIT,
-    Consulo_Preset_Types.SMARTPHONE_LANDSCAPE,
-    Consulo_Preset_Types.SMARTPHONE_PORTRAIT
-];
+var Consulo_Popup = {};
 
-function typeForIdent(ident) {
-    for (var i in Consulo_Preset_allTypes) {
-        if (Consulo_Preset_allTypes[i].ident === ident) {
-            return Consulo_Preset_allTypes[i];
-        }
+Consulo_Popup.render = function(tab, state) {
+    var connection = document.getElementById('connection');
+    connection.classList.toggle('connected', state.connected);
+    document.getElementById('connectionText').textContent =
+        I18n.message(state.connected ? '_PopupConnected' : '_PopupDisconnected');
+
+    var debugged = tab !== undefined && state.debuggedTab === tab.id;
+    document.getElementById('tabText').textContent =
+        I18n.message(debugged ? '_PopupTabDebugged' : '_PopupTabNotDebugged');
+
+    var hint;
+    if (debugged) {
+        hint = '_PopupTabDebuggedHint';
+    } else if (state.connected) {
+        hint = '_PopupStartHint';
+    } else {
+        hint = '_PopupDisconnectedHint';
     }
-    return Consulo_Preset_allTypes[0];
-}
+    document.getElementById('tabHint').textContent = I18n.message(hint);
 
-/**
- * Window presets menu.
- */
-var Consulo_PresetMenu = {};
-Consulo_PresetMenu._container = null;
-Consulo_PresetMenu._presets = null;
+    Consulo_Popup.renderSizes(state);
 
-Consulo_PresetMenu.show = function(presets, activeTab, state) {
-    this._init(activeTab);
-    this._initSelectionMode(activeTab, state);
-    this._initDebugInConsulo(activeTab, state);
-    this._presets = presets;
-    this._putPresets(this._presets, state.viewPort);
+    var stopButton = document.getElementById('stopDebugging');
+    stopButton.classList.toggle('hidden', !debugged);
+    stopButton.onclick = function() {
+        chrome.runtime.sendMessage({type: 'stopDebugging', tabId: tab.id}, function() {
+            window.close();
+        });
+    };
 };
-Consulo_PresetMenu.hide = function() {
-    window.close();
-};
-Consulo_PresetMenu.resetPage = function() {
-    var that = this;
-    chrome.runtime.sendMessage({type: 'resetPageSize'}, function() {
-        that.hide();
-    });
-};
-Consulo_PresetMenu.resizePage = function(preset) {
-    var that = this;
-    chrome.runtime.sendMessage({type: 'resizePage', preset: preset}, function() {
-        that.hide();
-    });
-};
-Consulo_PresetMenu.setAutoPresetActive = function() {
-    document.getElementById('autoPresetMenu').setAttribute('class', 'active');
-    document.getElementById('autoPresetRadio').setAttribute('checked', 'checked');
-};
-/*** ~Private ***/
-Consulo_PresetMenu._init = function(activeTab) {
-    if (this._container !== null) {
+
+// window size presets of the IDE marked to be shown in the popup, and "Size to Fit"
+Consulo_Popup.renderSizes = function(state) {
+    var presets = state.presets;
+    if (!state.connected || !presets) {
         return;
     }
-    this._container = document.getElementById('presetMenu');
-    this._registerEvents(activeTab);
-};
-Consulo_PresetMenu._initSelectionMode = function(activeTab, state) {
-    var selectionMode = document.getElementById('selectionModeCheckBox');
-    selectionMode.checked = state.selectionMode;
-    var selectionModeMenu = document.getElementById('selectionModeMenu');
-    var display = state.debuggedTab === activeTab.id ? 'block' : 'none';
-    selectionModeMenu.style.display = display;
-    var selectionModeSeparator = document.getElementById('selectionModeSeparator');
-    if (selectionModeSeparator) {
-        selectionModeSeparator.style.display = display;
-    }
-};
-Consulo_PresetMenu._initDebugInConsulo = function(activeTab, state) {
-    var menu = document.getElementById('debugInConsuloMenu');
-    var display = state.debuggedTab === activeTab.id ? 'none' : 'block';
-    menu.style.display = display;
-    var separator = document.getElementById('debugInConsuloSeparator');
-    if (separator) {
-        separator.style.display = display;
-    }
-};
-Consulo_PresetMenu._registerEvents = function(activeTab) {
-    var that = this;
-    document.getElementById('autoPresetMenu').addEventListener('click', function() {
-        that.resetPage();
-    }, false);
-    document.getElementById('customizePresetsMenu').addEventListener('click', function() {
-        that._showPresetCustomizer();
-    }, false);
-    document.getElementById('selectionModeMenu').addEventListener('click', function(event) {
-        that._updateSelectionMode(event.target.id !== 'selectionModeCheckBox');
-    }, false);
-    document.getElementById('debugInConsuloMenu').addEventListener('click', function() {
-        that._debugInConsulo(activeTab);
-    }, false);
-};
-Consulo_PresetMenu._putPresets = function(presets, viewPort) {
-    var menu = document.getElementById('menuPresets');
-    menu.innerHTML = '';
-    if (!presets) return;
-    for (var p in presets) {
-        var preset = presets[p];
-        var activePreset = viewPort && viewPort.width == preset.width && viewPort.height == preset.height;
-        var item = document.createElement('a');
-        item.setAttribute('href', '#');
-        item.setAttribute('tabindex', '-1');
-        item.setAttribute('title', I18n.message('_PresetTitle', [preset.displayName, preset.width, preset.height]));
-        item.addEventListener('click', function(presetIndex) {
-            return function() {
-                Consulo_PresetMenu.resizePage(presetIndex);
-            };
-        } (p), false);
-        if (activePreset) {
-            item.setAttribute('class', 'active');
+    var list = document.getElementById('sizeList');
+    list.innerHTML = '';
+    for (var i = 0; i < presets.length; i++) {
+        var preset = presets[i];
+        if (!preset.showInToolbar) {
+            continue;
         }
-        var formItemDiv = document.createElement('div');
-        formItemDiv.setAttribute('class', 'form-item');
-        var radio = document.createElement('input');
-        radio.setAttribute('type', 'radio');
-        radio.setAttribute('tabindex', '-1');
-        if (activePreset) {
-            radio.setAttribute('checked', 'checked');
-        }
-        formItemDiv.appendChild(radio);
-        item.appendChild(formItemDiv);
-        var presetType = typeForIdent(preset.type);
-        var iconDiv = document.createElement('div');
-        iconDiv.setAttribute('class', 'icon');
-        var img = document.createElement('img');
-        img.setAttribute('src', '../img/presets/' + presetType.ident + '.png');
-        img.setAttribute('alt', presetType.title);
-        img.setAttribute('title', presetType.title);
-        iconDiv.appendChild(img);
-        item.appendChild(iconDiv);
-        var labelDiv = document.createElement('div');
-        labelDiv.setAttribute('class', 'label');
-        var mainLabelDiv = document.createElement('div');
-        mainLabelDiv.setAttribute('class', 'main');
-        mainLabelDiv.appendChild(document.createTextNode(preset.displayName));
-        labelDiv.appendChild(mainLabelDiv);
-        var infoLabelDiv = document.createElement('div');
-        infoLabelDiv.setAttribute('class', 'info');
-        infoLabelDiv.appendChild(document.createTextNode(I18n.message('_PresetWidthHeight', [preset.width, preset.height])));
-        labelDiv.appendChild(infoLabelDiv);
-        item.appendChild(labelDiv);
-        menu.appendChild(item);
+        var active = state.viewPort && state.viewPort.width == preset.width && state.viewPort.height == preset.height;
+        list.appendChild(Consulo_Popup._sizeItem(preset.displayName,
+            I18n.message('_PresetWidthHeight', [preset.width, preset.height]), active, {type: 'resizePage', preset: i}));
     }
-};
-Consulo_PresetMenu._showPresetCustomizer = function() {
-    chrome.runtime.sendMessage({type: 'showPresetCustomizer'});
-    this.hide();
+    list.appendChild(Consulo_Popup._sizeItem(I18n.message('_SizeToFit'), '', false, {type: 'resetPageSize'}));
+
+    document.getElementById('editSizes').onclick = function() {
+        chrome.runtime.sendMessage({type: 'showPresetCustomizer'}, function() {
+            window.close();
+        });
+    };
+    document.getElementById('sizes').classList.remove('hidden');
 };
 
-Consulo_PresetMenu._updateSelectionMode = function(switchCheckBoxValue) {
-    var checkbox = document.getElementById('selectionModeCheckBox');
-    if (switchCheckBoxValue) {
-        checkbox.checked = !checkbox.checked;
-    }
-    var selectionMode = checkbox.checked;
-    chrome.runtime.sendMessage({type: 'setSelectionMode', selectionMode: selectionMode});
-    this.hide();
+Consulo_Popup._sizeItem = function(name, size, active, request) {
+    var item = document.createElement('a');
+    item.href = '#';
+    item.className = active ? 'item active' : 'item';
+    var nameSpan = document.createElement('span');
+    nameSpan.textContent = name;
+    item.appendChild(nameSpan);
+    var sizeSpan = document.createElement('span');
+    sizeSpan.className = 'size';
+    sizeSpan.textContent = size;
+    item.appendChild(sizeSpan);
+    item.onclick = function() {
+        chrome.runtime.sendMessage(request, function() {
+            window.close();
+        });
+    };
+    return item;
 };
 
-Consulo_PresetMenu._debugInConsulo = function(activeTab) {
-    chrome.runtime.sendMessage({
-        type: 'attach_debugger',
-        tabId: activeTab.id,
-        url: activeTab.url
-    });
-    this.hide();
-};
-
-// run!
 window.addEventListener('load', function() {
-    chrome.runtime.sendMessage({type: 'detectViewPort'}, function() {
-        chrome.runtime.sendMessage({type: 'getWindowInfo'}, function(winResponse) {
-            var win = winResponse.window;
-            var activeTab = null;
-            for (var i=0; i<win.tabs.length; i++) {
-                var tab = win.tabs[i];
-                if (tab.active) {
-                    activeTab = tab;
-                    break;
-                }
-            }
-            chrome.runtime.sendMessage({type: 'getState'}, function(state) {
-                chrome.runtime.sendMessage({type: 'getPresets'}, function(presetsResponse) {
-                    Consulo_PresetMenu.show(presetsResponse.presets, activeTab, state);
-                    if (win.state === 'maximized') {
-                        Consulo_PresetMenu.setAutoPresetActive();
-                    }
-                });
-            });
+    I18n.className('i18n');
+    chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
+        chrome.runtime.sendMessage({type: 'getPopupState'}, function(state) {
+            Consulo_Popup.render(tabs[0], state);
         });
     });
 }, false);

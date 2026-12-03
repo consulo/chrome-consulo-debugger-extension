@@ -41,7 +41,6 @@ Consulo.serverURL = function() {
 };
 
 Consulo.DEBUG = true;
-Consulo.INFOBAR = false;
 
 // Version that the extension reports to the IDE in 'init' message
 Consulo.VERSION = "1.0";
@@ -55,9 +54,6 @@ Consulo.STATUS_UNCONFIRMED = 1;
 Consulo.STATUS_MANAGED = 2;
 Consulo.STATUS_NOT_MANAGED = 3;
 
-Consulo.selectionMode = false;
-Consulo.synchronizeSelection = false;
-Consulo.pageInspectionListeners = [];
 
 Consulo.tabStatus = function(tabId) {
     var tabInfo = this.managedTabs[tabId];
@@ -174,13 +170,6 @@ Consulo.sendSaveResizeOptionsMessage = function(presets) {
     });
 };
 
-Consulo.sendSelectionModeMessage = function(selectionMode) {
-    this.sendMessage({
-        message: 'selection_mode',
-        selectionMode: selectionMode
-    });
-};
-
 Consulo.sendPendingMessages = function() {
     for (var i=0; i<this.pendingMessages.length; i++) {
         this.sendMessage(this.pendingMessages[i]);
@@ -191,21 +180,47 @@ Consulo.sendPendingMessages = function() {
 // MV3: use chrome.runtime.onMessage instead of chrome.extension.onMessage
 chrome.runtime.onMessage.addListener(
   function(request, sender, sendResponse) {
-    if (request.event == "onResourceContentCommitted") {
-      console.log('Sending changes from CDT back to Consulo');
-      Consulo.sendResourceChangedInCDT(request.resource, request.content);
-    }
-    // Handle messages from popup/options/infobar/warning pages
+    // Handle messages from popup/options/warning pages
     if (request.type === 'getState') {
         sendResponse({
-            selectionMode: Consulo.selectionMode,
-            synchronizeSelection: Consulo.synchronizeSelection,
             debuggedTab: Consulo.debuggedTab,
             ideVersion: Consulo.ideVersion,
-            INFOBAR: Consulo.INFOBAR,
             resizeOptions: ResizeOptions,
             viewPort: Consulo_ViewPort
         });
+        return true;
+    }
+    if (request.type === 'getPopupState') {
+        // the socket is opened lazily, so connect first and wait a moment for the connection and the window size presets
+        Consulo.connectIfNeeded();
+        if (ResizeOptions === null) {
+            Consulo.sendLoadResizeOptionsMessage();
+        }
+        var waited = 0;
+        var reply = function() {
+            var loaded = Consulo.socketReady && ResizeOptions !== null;
+            if (!loaded && Consulo.socket !== null && waited < 2000) {
+                waited += 100;
+                setTimeout(reply, 100);
+                return;
+            }
+            Consulo.detectViewPort(function() {
+                sendResponse({
+                    connected: Consulo.socketReady,
+                    debuggedTab: Consulo.debuggedTab,
+                    presets: Consulo_Presets.getPresets(),
+                    viewPort: Consulo_ViewPort
+                });
+            });
+        };
+        reply();
+        return true;
+    }
+    if (request.type === 'stopDebugging') {
+        Consulo.browserDetachDebugger(request.tabId);
+        // detaching by the extension itself does not fire chrome.debugger.onDetach, so tell the IDE here
+        Consulo.sendDebuggerDetached(request.tabId);
+        sendResponse({ok: true});
         return true;
     }
     if (request.type === 'getPresets') {
@@ -216,11 +231,6 @@ chrome.runtime.onMessage.addListener(
     }
     if (request.type === 'setPresets') {
         Consulo_Presets.setPresets(request.presets);
-        sendResponse({ok: true});
-        return true;
-    }
-    if (request.type === 'setSelectionMode') {
-        Consulo.setSelectionMode(request.selectionMode);
         sendResponse({ok: true});
         return true;
     }
@@ -253,15 +263,6 @@ chrome.runtime.onMessage.addListener(
         sendResponse({ok: true});
         return true;
     }
-    if (request.type === 'sendInspectMessage') {
-        Consulo.sendMessage({
-            message: 'inspect',
-            tabId: request.tabId,
-            url: request.url
-        });
-        sendResponse({ok: true});
-        return true;
-    }
     if (request.type === 'resetWarnings') {
         Consulo_Warnings.reset();
         sendResponse({ok: true});
@@ -291,7 +292,6 @@ Consulo.processMessage = function(message) {
     } else if (type === 'close') {
         this.processCloseMessage(message);
     } else if (type === 'attach_debugger') {
-        this.selectionMode = false;
         this.processAttachDebuggerMessage(message);
     } else if (type === 'detach_debugger') {
         this.processDetachDebuggerMessage(message);
@@ -301,8 +301,6 @@ Consulo.processMessage = function(message) {
         this.processLoadResizeOptionsMessage(message);
     } else if (type === 'save_resize_options') {
         this.processSaveResizeOptionsMessage(message);
-    } else if (type === 'pageInspectionPropertyChange') {
-        this.processPageInspectionPropertyChange(message);
     } else {
         console.log('Unsupported message!');
         console.log(message);
@@ -341,7 +339,6 @@ Consulo.processInitMessage = function(message) {
                 } else {
                     tabInfo.status = this.STATUS_MANAGED;
                     this.showPageIcon(tabId);
-                    this.createContextMenu(tabId, tabInfo.url);
                 }
             } else {
                 // Tab shouldn't be managed
@@ -425,26 +422,6 @@ Consulo.processSaveResizeOptionsMessage = function(message) {
     });
 };
 
-Consulo.processPageInspectionPropertyChange = function(message) {
-    var name = message.propertyName;
-    var value = message.propertyValue;
-    if (name === 'selectionMode') {
-        this.selectionMode = value;
-    } else if (name === 'synchronizeSelection') {
-        this.synchronizeSelection = value;
-    }
-    for (var i=0; i<this.pageInspectionListeners.length; i++) {
-        this.pageInspectionListeners[i]({
-            name: name,
-            value: value
-        });
-    }
-};
-
-Consulo.addPageInspectionPropertyListener = function(listener) {
-    this.pageInspectionListeners.push(listener);
-};
-
 Consulo.sendDebuggingResponse = function(tabId, response) {
     this.sendMessage({
         message: 'debugger_command_response',
@@ -485,10 +462,6 @@ Consulo.tabUpdated = function(tab) {
                 tabInfo.url = tab.url;
             }
             this.showPageIcon(tab.id);
-            this.createContextMenu(tab.id, tab.url);
-            if (this.INFOBAR) {
-                this.showInfoBar(tab.id);
-            }
         }
     }
 };
@@ -505,19 +478,6 @@ Consulo.tabRemoved = function(tabId) {
     if (status !== this.STATUS_UNCONFIRMED) {
         delete this.managedTabs[tabId];
     }
-};
-
-Consulo.setSelectionMode = function(selectionMode) {
-    this.selectionMode = selectionMode;
-    this.sendSelectionModeMessage(selectionMode);
-};
-
-Consulo.getSelectionMode = function() {
-    return this.selectionMode;
-};
-
-Consulo.getSynchronizeSelection = function() {
-    return this.synchronizeSelection;
 };
 
 /**
@@ -704,7 +664,6 @@ Consulo.browserAttachDebugger = function(tabId) {
             Consulo.debuggedTab = tabId;
             chrome.tabs.get(tabId, function(tab) {
                 Consulo.windowWithDebuggedTab = tab.windowId;
-                Consulo.createContextMenu(tabId, tab.url);
             });
             // detect viewport
             Consulo.detectViewPort();
@@ -728,7 +687,6 @@ Consulo.browserDetachDebugger = function(tabId) {
         console.log('debugger detaching from tab ' + tabId);
     }
     chrome.debugger.detach({tabId : tabId});
-    chrome.contextMenus.removeAll();
     if (Consulo.debuggedTab === tabId) {
         Consulo.hidePageIcon(tabId);
         Consulo.debuggedTab = null;
@@ -743,62 +701,6 @@ Consulo.showPageIcon = function(tabId) {
 Consulo.hidePageIcon = function(tabId) {
 // Do not hide page icon. The tab is managed still and the page icon
 // can be used to reconnect to IDE.
-};
-
-// MV3: context menu onclick must use chrome.contextMenus.onClicked listener
-Consulo.createContextMenu = function(tabId, url) {
-    if (Consulo.debuggedTab !== tabId) {
-        return;
-    }
-    var baseUrl = function(url) {
-        var index = url.indexOf('#');
-        if (index !== -1) {
-            url = url.substr(0, index);
-        }
-        return url;
-    };
-    Consulo.contextMenuUrl = baseUrl(url);
-    if (Consulo.contextMenuCreationInProgress) {
-        return;
-    } else {
-        Consulo.contextMenuCreationInProgress = true;
-    }
-    chrome.contextMenus.removeAll(function() {
-        chrome.contextMenus.create({
-            id: 'selectionMode',
-            title: Consulo.contextMenuName(),
-            contexts: ['all'],
-            documentUrlPatterns: [Consulo.contextMenuUrl]
-        },
-        function() {
-            Consulo.contextMenuCreationInProgress = false;
-        });
-    });
-};
-
-// MV3: use onClicked listener instead of onclick in create()
-chrome.contextMenus.onClicked.addListener(function(info, tab) {
-    if (info.menuItemId === 'selectionMode') {
-        Consulo.setSelectionMode(!Consulo.getSelectionMode());
-    }
-});
-
-// Updates the Select Mode context menu
-Consulo.updateContextMenu = function() {
-    chrome.contextMenus.update('selectionMode', {
-        title: Consulo.contextMenuName()
-    });
-};
-
-// Returns the name of 'Select Mode' context menu
-Consulo.contextMenuName = function() {
-    return chrome.i18n.getMessage(Consulo.getSelectionMode() ? '_StopSelectMode' : '_StartSelectMode');
-};
-
-// show infobar - NOTE: chrome.experimental.infobars is removed in MV3
-Consulo.showInfoBar = function(tabId) {
-    // chrome.experimental.infobars is no longer available in MV3
-    console.log('Infobar not supported in Manifest V3');
 };
 
 Consulo.getWindowInfo = function(callback) {
@@ -900,18 +802,7 @@ Consulo.browserSendCommand = function(tabId, id, method, params, callback) {
 
 // "fired" when presets changed
 Consulo_Presets.presetsChanged = function() {
-    // In MV3, no direct access to views - infobars not supported anyway
-    console.log('Presets changed');
 };
-
-// Updates the context menu and the info-bar according to changes of page-inspection properties
-Consulo.addPageInspectionPropertyListener(function(event) {
-    var name = event.name;
-    if (name !== 'selectionMode') {
-        return;
-    }
-    Consulo.updateContextMenu();
-});
 
 /**
  * Open page with warning about unexpected/incorrect debugger detach.
@@ -962,7 +853,6 @@ chrome.debugger.onEvent.addListener(function(source, method, params) {
 
 chrome.debugger.onDetach.addListener(function(source, reason) {
     Consulo._checkUnexpectedDetach(source.tabId, reason);
-    chrome.contextMenus.removeAll();
     if (source.tabId === Consulo.debuggedTab) {
         Consulo.debuggedTab = null;
         Consulo.windowWithDebuggedTab = null;
@@ -1095,12 +985,8 @@ chrome.runtime.onConnect.addListener(function(devToolsConnection) {
         if (event === 'onResourceContentCommitted') {
             Consulo_DevTools.areChangesPropagated(function(enabled) {
                 if (enabled) {
-                    // MV3: use chrome.runtime.sendMessage instead of chrome.extension.sendMessage
-                    chrome.runtime.sendMessage({
-                        event: "onResourceContentCommitted",
-                        resource : message.resource,
-                        content: message.content
-                    });
+                    // sent directly: the service worker does not receive its own chrome.runtime.sendMessage
+                    Consulo.sendResourceChangedInCDT(message.resource, message.content);
                 }
             });
         } else if (event === 'areChangesPropagated') {
