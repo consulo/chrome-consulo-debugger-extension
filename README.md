@@ -17,7 +17,3 @@ back into the project.
 
 ## Development
 The repository root is the extension: load it with `Load unpacked` to try changes.
-
-## Release
- * Raise `version` in `manifest.json`
- * Run the `Release` workflow - it packages the extension, creates the `v<version>` tag and the GitHub release with the zip
